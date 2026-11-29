@@ -37,25 +37,31 @@ public:
 
 int main() {
     YoneticiKullanici yonetici;
-    NormalKullanici   normal;
-    char              tampon[16];
+
+    // C++ standardı (Itanium ABI), bir struct içindeki üyelerin bellekte
+    // tanımlandıkları sırayla (düşük adresten yüksek adrese) dizilmesini garanti eder.
+    // Böylece tampon[16] taşırıldığında hemen arkasındaki normal.vptr ezilir.
+    struct {
+        char            tampon[16];
+        NormalKullanici normal;
+    } cerceve;
 
     // Her polimorfik nesnenin ilk 8 byte'ı kendi sınıfının vtable adresini tutar
     void *yonetici_vtable = *((void **)&yonetici);
-    void *normal_vtable   = *((void **)&normal);
+    void *normal_vtable   = *((void **)&cerceve.normal);
 
     printf("[*] YoneticiKullanici vtable adresi : %p\n", yonetici_vtable);
     printf("[*] NormalKullanici   vtable adresi : %p\n", normal_vtable);
-    printf("[*] tampon adresi                   : %p\n", (void *)tampon);
-    printf("[*] normal nesne adresi (vptr)      : %p\n\n", (void *)&normal);
+    printf("[*] cerceve.tampon adresi           : %p\n", (void *)cerceve.tampon);
+    printf("[*] cerceve.normal adresi (vptr)    : %p (tampon + 16 byte)\n\n", (void *)&cerceve.normal);
 
     printf("[?] Tampon verisini girin: ");
     fflush(stdout);
-    scanf("%s", tampon);
+    read(0, cerceve.tampon, 24); // 16 byte dolgu + 8 byte yeni vptr adresi
 
     // Derleyicinin statik çözümleme (devirtualization) yapmaması için
     // temel sınıf işaretçisi (Kullanici *) üzerinden sanal çağrı yapıyoruz
-    Kullanici *k = &normal;
+    Kullanici *k = &cerceve.normal;
     std::cout << "\n[*] k->yetkiKontrol() sanal cagrisi yapiliyor..." << std::endl;
     k->yetkiKontrol();
 
